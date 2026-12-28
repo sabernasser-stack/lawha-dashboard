@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lawha — Admin Dashboard</title>
+<meta name="description" content="Lawha is a front-end admin dashboard demo: mock sign-in, stat cards, hand-drawn SVG charts and a sortable, editable data table.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314131a'/%3E%3Crect x='8' y='9' width='16' height='3' rx='1.5' fill='%23f4c95d'/%3E%3Crect x='8' y='15' width='10' height='3' rx='1.5' fill='%23f4c95d'/%3E%3Crect x='8' y='21' width='13' height='3' rx='1.5' fill='%23f4c95d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Sign in -->
+<section class="auth" id="authView" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div class="auth-brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" class="mark"><rect width="32" height="32" rx="9"></rect><rect x="8" y="9" width="16" height="3" rx="1.5"></rect><rect x="8" y="15" width="10" height="3" rx="1.5"></rect><rect x="8" y="21" width="13" height="3" rx="1.5"></rect></svg>
+      <span>Lawha</span>
+    </div>
+    <h1 id="authTitle">Sign in to the dashboard</h1>
+    <p class="muted">A demo workspace for a small online shop. Nothing here is real.</p>
+
+    <form id="authForm" novalidate>
+      <div class="field">
+        <label for="authEmail">Email</label>
+        <input id="authEmail" name="email" type="email" autocomplete="username" value="demo@lawha.app" required>
+        <p class="error" id="authEmail-error" hidden></p>
+      </div>
+      <div class="field">
+        <label for="authPassword">Password</label>
+        <input id="authPassword" name="password" type="password" autocomplete="current-password" value="lawha123" required>
+        <p class="error" id="authPassword-error" hidden></p>
+      </div>
+      <p class="form-error" id="authError" role="alert" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+      <p class="hint auth-hint">Demo credentials are filled in: any email and a password of 6 or more characters work.</p>
+    </form>
+  </div>
+</section>
+
+<!-- App -->
+<div class="app" id="appView" hidden>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="topbar">
+    <button class="icon-btn menu-btn" type="button" id="menuToggle" aria-controls="sidebar" aria-expanded="false" aria-label="Toggle navigation">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="topbar-title">
+      <h1 id="viewTitle">Overview</h1>
+      <p class="muted" id="viewSubtitle">Last 12 months at a glance</p>
+    </div>
+    <div class="topbar-actions">
+      <button class="icon-btn" type="button" id="themeToggle" aria-pressed="false" aria-label="Switch to dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
+      </button>
+      <div class="account">
+        <span class="avatar" aria-hidden="true">ES</span>
+        <span class="account-name" id="accountName">Eng Saber</span>
+        <button class="btn btn-quiet" type="button" id="signOut">Sign out</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="sidebar" id="sidebar" aria-label="Sections">
+    <div class="sidebar-brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true" class="mark"><rect width="32" height="32" rx="9"></rect><rect x="8" y="9" width="16" height="3" rx="1.5"></rect><rect x="8" y="15" width="10" height="3" rx="1.5"></rect><rect x="8" y="21" width="13" height="3" rx="1.5"></rect></svg>
+      <span>Lawha</span>
+    </div>
+    <ul class="nav-list">
+      <li><a href="#/overview" data-view="overview" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Overview</a></li>
+      <li><a href="#/orders" data-view="orders" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Orders</a></li>
+      <li><a href="#/insights" data-view="insights" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Insights</a></li>
+      <li><a href="#/settings" data-view="settings" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Settings</a></li>
+    </ul>
+    <p class="sidebar-note">Demo workspace. Data lives in your browser.</p>
+  </nav>
+
+  <main id="main" tabindex="-1">
+
+    <!-- Overview -->
+    <section class="view" id="view-overview" aria-labelledby="overviewHeading" hidden>
+      <h2 id="overviewHeading" class="sr-only">Overview</h2>
+      <div class="stat-grid" id="statGrid"></div>
+
+      <div class="chart-grid">
+        <section class="card chart-card" aria-labelledby="revenueHeading">
+          <div class="card-head">
+            <h3 id="revenueHeading">Revenue</h3>
+            <p class="muted small">Monthly, last 12 months</p>
+          </div>
+          <div class="chart-holder" id="lineChart" role="img" aria-label="Line chart of monthly revenue"></div>
+          <p class="chart-caption" id="lineCaption"></p>
+        </section>
+
+        <section class="card chart-card" aria-labelledby="categoryHeading">
+          <div class="card-head">
+            <h3 id="categoryHeading">Orders by category</h3>
+            <p class="muted small">Last 90 days</p>
+          </div>
+          <div class="chart-holder" id="barChart" role="img" aria-label="Bar chart of orders by category"></div>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="recentHeading">
+        <div class="card-head row">
+          <h3 id="recentHeading">Latest orders</h3>
+          <a class="btn btn-small" href="#/orders">Manage all orders</a>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="recentTable">
+            <caption class="sr-only">The five most recent orders</caption>
+            <thead>
+              <tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Category</th><th scope="col" class="num">Amount</th><th scope="col">Status</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <!-- Orders -->
+    <section class="view" id="view-orders" aria-labelledby="ordersHeading" hidden>
+      <h2 id="ordersHeading" class="sr-only">Orders</h2>
+      <div class="card">
+        <div class="toolbar">
+          <div class="field-inline">
+            <label class="sr-only" for="orderSearch">Search orders</label>
+            <input id="orderSearch" type="search" placeholder="Search customer, order or product" autocomplete="off">
+          </div>
+          <div class="field-inline">
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter">
+              <option value="all">All</option>
+              <option value="Paid">Paid</option>
+              <option value="Pending">Pending</option>
+              <option value="Refunded">Refunded</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" type="button" id="addOrder">Add order</button>
+        </div>
+
+        <p class="result-line" id="ordersResult" role="status" aria-live="polite"></p>
+
+        <div class="table-wrap">
+          <table class="table sortable" id="ordersTable">
+            <caption class="sr-only">All orders. Column headers sort the table.</caption>
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="sort-btn" data-sort="id">Order</button></th>
+                <th scope="col"><button type="button" class="sort-btn" data-sort="customer">Customer</button></th>
+                <th scope="col"><button type="button" class="sort-btn" data-sort="product">Product</button></th>
+                <th scope="col"><button type="button" class="sort-btn" data-sort="category">Category</button></th>
+                <th scope="col" class="num"><button type="button" class="sort-btn" data-sort="amount">Amount</button></th>
+                <th scope="col"><button type="button" class="sort-btn" data-sort="status">Status</button></th>
+                <th scope="col"><button type="button" class="sort-btn" data-sort="date">Date</button></th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="pager" id="pager" hidden>
+          <button class="btn btn-small" type="button" id="prevPage">Previous</button>
+          <span class="muted small" id="pageInfo" aria-live="polite"></span>
+          <button class="btn btn-small" type="button" id="nextPage">Next</button>
+        </div>
+        <div class="empty-state" id="ordersEmpty" hidden>
+          <h3>No orders match</h3>
+          <p>Clear the search or pick another status.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Insights -->
+    <section class="view" id="view-insights" aria-labelledby="insightsHeading" hidden>
+      <h2 id="insightsHeading">Insights</h2>
+      <div class="chart-grid">
+        <section class="card chart-card" aria-labelledby="aovHeading">
+          <div class="card-head"><h3 id="aovHeading">Average order value</h3><p class="muted small">By month</p></div>
+          <div class="chart-holder" id="aovChart" role="img" aria-label="Bar chart of average order value by month"></div>
+        </section>
+        <section class="card chart-card" aria-labelledby="statusHeading">
+          <div class="card-head"><h3 id="statusHeading">Status split</h3><p class="muted small">All orders</p></div>
+          <div class="chart-holder" id="statusChart" role="img" aria-label="Bar chart of orders by status"></div>
+        </section>
+      </div>
+      <p class="muted small">Every figure on this page is calculated in the browser from the order table.</p>
+    </section>
+
+    <!-- Settings -->
+    <section class="view" id="view-settings" aria-labelledby="settingsHeading" hidden>
+      <h2 id="settingsHeading">Settings</h2>
+      <div class="card pad">
+        <h3>Workspace</h3>
+        <p class="muted">This dashboard stores its orders and theme in <code>localStorage</code>. Clearing site data resets it to the sample set.</p>
+        <div class="settings-row">
+          <button class="btn" type="button" id="resetData">Reset sample data</button>
+          <button class="btn" type="button" id="exportData">Download orders as CSV</button>
+        </div>
+        <h3 class="mt">Theme</h3>
+        <div class="settings-row">
+          <label class="radio"><input type="radio" name="themeChoice" value="light"> Light</label>
+          <label class="radio"><input type="radio" name="themeChoice" value="dark"> Dark</label>
+          <label class="radio"><input type="radio" name="themeChoice" value="system"> Follow the system</label>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Order dialog -->
+<dialog id="orderDialog" aria-labelledby="dialogTitle">
+  <form method="dialog" id="orderForm" novalidate>
+    <h2 id="dialogTitle">Add order</h2>
+    <input type="hidden" id="orderKey">
+    <div class="field">
+      <label for="fCustomer">Customer</label>
+      <input id="fCustomer" name="customer" required>
+      <p class="error" id="fCustomer-error" hidden></p>
+    </div>
+    <div class="field">
+      <label for="fProduct">Product</label>
+      <input id="fProduct" name="product" required>
+      <p class="error" id="fProduct-error" hidden></p>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="fCategory">Category</label>
+        <select id="fCategory" name="category">
+          <option>Audio</option><option>Kitchen</option><option>Bags</option><option>Home</option><option>Lighting</option><option>Stationery</option><option>Wearables</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fAmount">Amount (USD)</label>
+        <input id="fAmount" name="amount" inputmode="decimal" required>
+        <p class="error" id="fAmount-error" hidden></p>
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="fStatus">Status</label>
+        <select id="fStatus" name="status"><option>Paid</option><option>Pending</option><option>Refunded</option></select>
+      </div>
+      <div class="field">
+        <label for="fDate">Date</label>
+        <input id="fDate" name="date" type="date" required>
+        <p class="error" id="fDate-error" hidden></p>
+      </div>
+    </div>
+    <p class="form-error" id="dialogError" role="alert" hidden></p>
+    <div class="dialog-actions">
+      <button class="btn" type="button" id="cancelDialog">Cancel</button>
+      <button class="btn btn-primary" type="submit" id="saveOrder">Save order</button>
+    </div>
+  </form>
+</dialog>
+
+<p class="sr-only" id="liveRegion" role="status" aria-live="polite"></p>
+
+<script src="app.js"></script>
+</body>
+</html>
