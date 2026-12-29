@@ -394,3 +394,25 @@ body {
 @media (max-width: 1400px) {
   .table th, .table td { padding: .68rem .85rem; }
 }
+
+/* ---------- Motion ---------- */
+
+.chart-holder svg rect.bar { transform-box: fill-box; transform-origin: bottom; }
+.chart-holder svg { animation: chart-in .32s ease both; }
+@keyframes chart-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+dialog[open] { animation: dialog-in .22s cubic-bezier(.2, .9, .3, 1); }
+dialog::backdrop { animation: backdrop-in .22s ease; }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+
+body, .topbar, .sidebar, .card, .stat, .panel, .auth-card, dialog {
+  transition: background-color .24s ease, color .24s ease, border-color .24s ease,
+              box-shadow .18s ease, transform .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart-holder svg { animation: none; }
+  dialog[open], dialog::backdrop { animation: none; }
+  body, .topbar, .sidebar, .card, .stat, .panel, .auth-card, dialog { transition: none; }
+}

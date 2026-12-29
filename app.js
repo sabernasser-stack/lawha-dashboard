@@ -106,6 +106,49 @@ function applyTheme(choice) {
   document.querySelectorAll('input[name="themeChoice"]').forEach(r => { r.checked = r.value === choice; });
 }
 
+/* ---------- Motion ---------- */
+
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function countUp(host) {
+  host.querySelectorAll('[data-value]').forEach(node => {
+    const target = Number(node.dataset.value) || 0;
+    const isMoney = node.dataset.money === '1';
+    const paint = v => { node.textContent = isMoney ? money(v) : String(Math.round(v)); };
+    if (reduceMotion()) { paint(target); return; }
+    const started = performance.now();
+    paint(0);
+    const step = now => {
+      const progress = Math.min(1, (now - started) / 320);
+      paint(target * (1 - Math.pow(1 - progress, 3)));
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    /* Land on the real figure even if frames never arrive (background tab). */
+    setTimeout(() => paint(target), 420);
+  });
+}
+
+function drawCharts() {
+  if (reduceMotion()) return;
+  document.querySelectorAll('.chart-holder svg').forEach(svg => {
+    const line = svg.querySelector('.series-line');
+    if (line && line.getTotalLength) {
+      const length = line.getTotalLength();
+      line.style.strokeDasharray = String(length);
+      line.style.strokeDashoffset = String(length);
+      line.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+        { duration: 520, easing: 'ease-out', fill: 'forwards' });
+    }
+    const area = svg.querySelector('.series-area');
+    if (area) area.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'backwards' });
+    svg.querySelectorAll('rect.bar').forEach((bar, index) => {
+      bar.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+        { duration: 320, delay: index * 28, easing: 'ease-out', fill: 'backwards' });
+    });
+  });
+}
+
 /* ---------- Accounts and session ---------- */
 
 const AUTH_HASHES = ['#/signin', '#/signup', '#/forgot', '#/account'];
@@ -228,17 +271,18 @@ function barChart(rows, options = {}) {
 function renderStats() {
   const t = totals();
   const cards = [
-    { label: 'Revenue', value: money(t.revenue), delta: t.delta, note: 'this month ' + money(t.thisMonth) },
-    { label: 'Orders', value: String(t.orders), note: t.pending + ' pending' },
-    { label: 'Average order', value: money(t.aov), note: 'paid orders only' },
-    { label: 'Customers', value: String(new Set(state.orders.map(o => o.customer)).size), note: 'unique in sample' }
+    { label: 'Revenue', value: t.revenue, money: true, delta: t.delta, note: 'this month ' + money(t.thisMonth) },
+    { label: 'Orders', value: t.orders, note: t.pending + ' pending' },
+    { label: 'Average order', value: t.aov, money: true, note: 'paid orders only' },
+    { label: 'Customers', value: new Set(state.orders.map(o => o.customer)).size, note: 'unique in sample' }
   ];
   el('statGrid').innerHTML = cards.map(c => `
     <article class="stat">
       <p class="stat-label">${c.label}</p>
-      <p class="stat-value">${c.value}</p>
+      <p class="stat-value" data-value="${c.value}" data-money="${c.money ? 1 : 0}">${c.money ? money(c.value) : Math.round(c.value)}</p>
       <p class="stat-delta ${c.delta === undefined ? 'flat' : c.delta >= 0 ? 'up' : 'down'}">${c.delta !== undefined ? (c.delta >= 0 ? '▲ ' + c.delta + '% vs last month' : '▼ ' + Math.abs(c.delta) + '% vs last month') : c.note}</p>
     </article>`).join('');
+  countUp(el('statGrid'));
 }
 
 function renderOverview() {
@@ -247,6 +291,8 @@ function renderOverview() {
   const best = rows.reduce((a, b) => (b.value > a.value ? b : a), rows[0]);
   el('lineCaption').textContent = `Best month: ${best.label} at ${money(best.value)}. Total paid revenue ${money(totals().revenue)}.`;
   el('barChart').innerHTML = barChart(ordersByCategory());
+
+  drawCharts();
 
   const recent = state.orders.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5);
   el('recentTable').querySelector('tbody').innerHTML = recent.map(o => `
@@ -310,6 +356,7 @@ function renderInsights() {
   el('aovChart').innerHTML = barChart(months, { money: true });
   const split = STATUSES.map(s => ({ label: s, value: state.orders.filter(o => o.status === s).length }));
   el('statusChart').innerHTML = barChart(split, { byStatus: true });
+  drawCharts();
 }
 
 /* ---------- Order dialog ---------- */
