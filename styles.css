@@ -389,3 +389,8 @@ body {
 }
 
 #userDetail { scroll-margin-top: 4.6rem; }
+
+/* Keep every column of a wide table on screen at laptop widths. */
+@media (max-width: 1400px) {
+  .table th, .table td { padding: .68rem .85rem; }
+}
