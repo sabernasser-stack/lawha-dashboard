@@ -330,3 +330,62 @@ dialog form { padding: 1.3rem 1.3rem 1.1rem; }
 .view, .chart-grid, .chart-card, .chart-holder, .stat-grid, .card { min-width: 0; }
 .chart-holder svg { max-width: 100%; }
 main { overflow-x: clip; }
+
+/* ---------- Account greeting and users page ---------- */
+
+.greeting {
+  margin: 0 0 .9rem;
+  font-size: .86rem;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: var(--accent);
+}
+
+.user-detail { margin-top: 1rem; }
+.user-detail .stat-grid { padding: 0 1.1rem 1.1rem; }
+.user-name { font-weight: 600; }
+.user-name + .pill { margin-left: .4rem; }
+
+/* ---------- Polish ---------- */
+
+body {
+  background-image:
+    radial-gradient(1100px 520px at 88% -12%, color-mix(in srgb, var(--accent-soft) 70%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+
+#authView.auth-page {
+  min-height: 100vh;
+  place-items: center;
+  padding: 2.4rem 1rem;
+  background:
+    radial-gradient(60rem 30rem at 8% -10%, var(--accent-soft), transparent 62%),
+    radial-gradient(40rem 24rem at 110% 110%, var(--panel-2), transparent 60%);
+}
+
+.nav-link { transition: background-color .16s ease, color .16s ease; }
+.stat, .card { transition: box-shadow .18s ease, transform .18s ease, border-color .18s ease; }
+.stat:hover { transform: translateY(-2px); box-shadow: 0 2px 4px rgba(16, 18, 24, .07), 0 18px 34px -22px rgba(16, 18, 24, .45); }
+.table tbody tr { transition: background-color .14s ease; }
+.btn, .icon-btn, .sort-btn, .acct-btn, .acct-signin, .pw-toggle {
+  transition: background-color .16s ease, color .16s ease, border-color .16s ease,
+              box-shadow .16s ease, transform .12s ease;
+}
+.btn:active { transform: translateY(1px); }
+.btn-primary { box-shadow: 0 1px 2px rgba(16, 18, 24, .12); }
+.btn-primary:hover { box-shadow: 0 8px 18px -10px color-mix(in srgb, var(--accent) 75%, transparent); }
+
+.stat-value, .table .num { font-variant-numeric: tabular-nums; }
+
+.view { animation: view-in .24s ease both; }
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view { animation: none; }
+  *, *::before, *::after { transition-duration: .01ms !important; }
+}
+
+#userDetail { scroll-margin-top: 4.6rem; }

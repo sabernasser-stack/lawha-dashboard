@@ -2,7 +2,6 @@
    State in localStorage, hash routing, charts drawn by hand in SVG. */
 
 const KEY = 'lawha.v1';
-const SESSION = 'lawha.session';
 const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
 const el = id => document.getElementById(id);
 const iso = d => d.toISOString().slice(0, 10);
@@ -56,7 +55,8 @@ const state = {
   page: 1,
   sort: { key: 'date', dir: 'desc' },
   filter: { q: '', status: 'all' },
-  theme: 'light'
+  theme: 'light',
+  users: { q: '', openId: null }
 };
 
 /* ---------- Persistence ---------- */
@@ -74,6 +74,20 @@ function load() {
     console.warn('Saved data unreadable, using samples', err);
     state.orders = seedOrders();
   }
+  if (assignOwners()) save();
+}
+
+function assignOwners() {
+  const ids = Auth.demoAccounts().map(u => u.id);
+  if (!ids.length) return false;
+  let changed = false;
+  state.orders.forEach((order, i) => {
+    if (!order.userId) {
+      order.userId = ids[(i + Math.floor(i / 12)) % ids.length];
+      changed = true;
+    }
+  });
+  return changed;
 }
 
 function save() {
@@ -92,52 +106,24 @@ function applyTheme(choice) {
   document.querySelectorAll('input[name="themeChoice"]').forEach(r => { r.checked = r.value === choice; });
 }
 
-/* ---------- Auth ---------- */
+/* ---------- Accounts and session ---------- */
 
-function signIn(event) {
-  event.preventDefault();
-  const email = el('authEmail');
-  const password = el('authPassword');
-  let ok = true;
-  const emailError = el('authEmail-error');
-  const passError = el('authPassword-error');
-  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.value.trim())) {
-    email.setAttribute('aria-invalid', 'true');
-    emailError.hidden = false;
-    emailError.textContent = 'Enter a valid email address.';
-    ok = false;
-  } else {
-    email.removeAttribute('aria-invalid');
-    emailError.hidden = true;
-  }
-  if (password.value.length < 6) {
-    password.setAttribute('aria-invalid', 'true');
-    passError.hidden = false;
-    passError.textContent = 'The password needs at least 6 characters.';
-    ok = false;
-  } else {
-    password.removeAttribute('aria-invalid');
-    passError.hidden = true;
-  }
-  if (!ok) return;
-  localStorage.setItem(SESSION, email.value.trim());
-  showApp();
-}
+const AUTH_HASHES = ['#/signin', '#/signup', '#/forgot', '#/account'];
 
 function showApp() {
   el('authView').hidden = true;
   el('appView').hidden = false;
-  el('accountName').textContent = localStorage.getItem(SESSION) || 'Eng Saber';
-  if (!location.hash) location.hash = '#/overview';
+  const bare = (location.hash || '').split('?')[0];
+  if (!bare || AUTH_HASHES.indexOf(bare) !== -1) location.hash = '#/overview';
   route();
 }
 
-function signOut() {
-  localStorage.removeItem(SESSION);
-  el('appView').hidden = true;
-  el('authView').hidden = false;
-  el('authPassword').value = '';
-  el('authEmail').focus();
+function renderGreeting() {
+  const box = el('greeting');
+  if (!box) return;
+  const hello = Auth.greeting();
+  box.hidden = !hello;
+  box.textContent = hello ? hello + '.' : '';
 }
 
 /* ---------- Data helpers ---------- */
@@ -419,10 +405,13 @@ const TITLES = {
   overview: ['Overview', 'Last 12 months at a glance'],
   orders: ['Orders', 'Sort, filter, add, edit and delete'],
   insights: ['Insights', 'Average order value and status split'],
+  users: ['Users', 'Accounts, their orders and their activity'],
   settings: ['Settings', 'Theme, data and export']
 };
 
 function route() {
+  if (Auth.handleRoute(location.hash)) return;
+  if (!Auth.guard(location.hash || '#/overview')) return;
   const view = (location.hash.replace(/^#\/?/, '') || 'overview').split('/')[0];
   const known = Object.keys(TITLES);
   const current = known.includes(view) ? view : 'overview';
@@ -439,15 +428,101 @@ function route() {
   el('menuToggle').setAttribute('aria-expanded', 'false');
   if (current === 'insights') renderInsights();
   if (current === 'orders') renderOrders();
+  if (current === 'users') renderUsers();
+  if (current === 'overview') renderGreeting();
+}
+
+
+/* ---------- Users ---------- */
+
+function userOrders(userId) {
+  return state.orders.filter(o => o.userId === userId);
+}
+
+function userRow(account) {
+  const orders = userOrders(account.id);
+  const spent = orders.filter(o => o.status === 'Paid').reduce((sum, o) => sum + Number(o.amount), 0);
+  const last = orders.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
+  return { account, orders, spent, last };
+}
+
+function renderUsers() {
+  const q = state.users.q.trim().toLowerCase();
+  const rows = Auth.accounts()
+    .map(userRow)
+    .filter(row => !q || (row.account.name + ' ' + row.account.email).toLowerCase().includes(q))
+    .sort((a, b) => a.account.name.localeCompare(b.account.name));
+
+  el('usersEmpty').hidden = rows.length > 0;
+  el('usersResult').textContent = rows.length + (rows.length === 1 ? ' account' : ' accounts') + (q ? ' matching "' + state.users.q + '"' : '');
+  el('usersTable').querySelector('tbody').innerHTML = rows.map(row => `
+    <tr>
+      <td><span class="user-name">${Auth.escapeHtml(row.account.name)}</span>${row.account.id === Auth.current().id ? '<span class="pill Paid">you</span>' : ''}</td>
+      <td class="muted">${Auth.escapeHtml(row.account.email)}</td>
+      <td>${new Date(row.account.createdAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
+      <td class="num">${row.orders.length}</td>
+      <td class="num">${money(row.spent)}</td>
+      <td>${row.last ? new Date(row.last.date + 'T00:00:00').toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) : '<span class="muted">No orders yet</span>'}</td>
+      <td class="num"><button class="btn btn-small" type="button" data-user="${row.account.id}">Open</button></td>
+    </tr>`).join('');
+
+  if (state.users.openId) openUser(state.users.openId, true);
+}
+
+function openUser(id, silent) {
+  const account = Auth.accounts().find(u => u.id === id);
+  if (!account) return;
+  state.users.openId = id;
+  const row = userRow(account);
+  const paid = row.orders.filter(o => o.status === 'Paid').length;
+  const pending = row.orders.filter(o => o.status === 'Pending').length;
+  const refunded = row.orders.filter(o => o.status === 'Refunded').length;
+  el('userDetail').hidden = false;
+  el('userDetailName').textContent = account.name;
+  el('userDetailMeta').textContent = account.email + ' · joined ' + new Date(account.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  el('userStats').innerHTML = [
+    { label: 'Orders', value: String(row.orders.length), note: paid + ' paid, ' + pending + ' pending, ' + refunded + ' refunded' },
+    { label: 'Spent', value: money(row.spent), note: 'paid orders only' },
+    { label: 'Average order', value: row.orders.length ? money(row.orders.reduce((s, o) => s + Number(o.amount), 0) / row.orders.length) : money(0), note: 'all orders' },
+    { label: 'Last order', value: row.last ? new Date(row.last.date + 'T00:00:00').toLocaleDateString('en-US', { day: '2-digit', month: 'short' }) : '—', note: row.last ? row.last.id : 'none yet' }
+  ].map(c => `
+    <article class="stat">
+      <p class="stat-label">${c.label}</p>
+      <p class="stat-value">${c.value}</p>
+      <p class="stat-delta flat">${c.note}</p>
+    </article>`).join('');
+  const orders = row.orders.slice().sort((a, b) => b.date.localeCompare(a.date));
+  el('userOrdersEmpty').hidden = orders.length > 0;
+  el('userOrdersTable').hidden = orders.length === 0;
+  el('userOrdersTable').querySelector('tbody').innerHTML = orders.map(o => `
+    <tr><td>${o.id}</td><td>${o.product}</td><td class="num">${money(o.amount)}</td>
+    <td><span class="pill ${o.status}">${o.status}</span></td>
+    <td>${new Date(o.date + 'T00:00:00').toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' })}</td></tr>`).join('');
+  if (!silent) el('userDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  announce('Showing ' + account.name);
+}
+
+function closeUser() {
+  state.users.openId = null;
+  el('userDetail').hidden = true;
 }
 
 /* ---------- Wire up ---------- */
 
-function init() {
+async function init() {
+  await Auth.ready;
+  Auth.mount();
+  Auth.onChange(() => {
+    if (Auth.isSignedIn()) showApp();
+  });
   load();
   applyTheme(state.theme);
-  el('authForm').addEventListener('submit', signIn);
-  el('signOut').addEventListener('click', signOut);
+  el('userSearch').addEventListener('input', e => { state.users.q = e.target.value; renderUsers(); });
+  el('userDetailClose').addEventListener('click', closeUser);
+  el('usersTable').addEventListener('click', event => {
+    const btn = event.target.closest('[data-user]');
+    if (btn) openUser(btn.dataset.user);
+  });
 
   el('themeToggle').addEventListener('click', () => {
     const dark = document.documentElement.dataset.theme === 'dark';
@@ -517,9 +592,7 @@ function init() {
 
   window.addEventListener('hashchange', route);
   renderAll();
-
-  if (localStorage.getItem(SESSION)) showApp();
-  else el('authEmail').focus();
+  route();
 }
 
 document.addEventListener('DOMContentLoaded', init);

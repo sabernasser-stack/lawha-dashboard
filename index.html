@@ -7,39 +7,14 @@
 <meta name="description" content="Lawha is a front-end admin dashboard demo: mock sign-in, stat cards, hand-drawn SVG charts and a sortable, editable data table.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314131a'/%3E%3Crect x='8' y='9' width='16' height='3' rx='1.5' fill='%23f4c95d'/%3E%3Crect x='8' y='15' width='10' height='3' rx='1.5' fill='%23f4c95d'/%3E%3Crect x='8' y='21' width='13' height='3' rx='1.5' fill='%23f4c95d'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="auth.css">
 </head>
 <body>
 
-<!-- Sign in -->
-<section class="auth" id="authView" aria-labelledby="authTitle">
-  <div class="auth-card">
-    <div class="auth-brand">
-      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false" class="mark"><rect width="32" height="32" rx="9"></rect><rect x="8" y="9" width="16" height="3" rx="1.5"></rect><rect x="8" y="15" width="10" height="3" rx="1.5"></rect><rect x="8" y="21" width="13" height="3" rx="1.5"></rect></svg>
-      <span>Lawha</span>
-    </div>
-    <h1 id="authTitle">Sign in to the dashboard</h1>
-    <p class="muted">A demo workspace for a small online shop. Nothing here is real.</p>
-
-    <form id="authForm" novalidate>
-      <div class="field">
-        <label for="authEmail">Email</label>
-        <input id="authEmail" name="email" type="email" autocomplete="username" value="demo@lawha.app" required>
-        <p class="error" id="authEmail-error" hidden></p>
-      </div>
-      <div class="field">
-        <label for="authPassword">Password</label>
-        <input id="authPassword" name="password" type="password" autocomplete="current-password" value="lawha123" required>
-        <p class="error" id="authPassword-error" hidden></p>
-      </div>
-      <p class="form-error" id="authError" role="alert" hidden></p>
-      <button class="btn btn-primary btn-block" type="submit">Sign in</button>
-      <p class="hint auth-hint">Demo credentials are filled in: any email and a password of 6 or more characters work.</p>
-    </form>
-  </div>
-</section>
+<section class="auth-page" id="authView" hidden></section>
 
 <!-- App -->
-<div class="app" id="appView" hidden>
+<div class="app" id="appView" hidden data-app-root>
   <a class="skip-link" href="#main">Skip to main content</a>
 
   <header class="topbar">
@@ -55,11 +30,7 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" class="sun"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.2 5.2l1.6 1.6M17.2 17.2l1.6 1.6M18.8 5.2l-1.6 1.6M6.8 17.2l-1.6 1.6"/></svg>
         <svg viewBox="0 0 24 24" aria-hidden="true" class="moon"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/></svg>
       </button>
-      <div class="account">
-        <span class="avatar" aria-hidden="true">ES</span>
-        <span class="account-name" id="accountName">Eng Saber</span>
-        <button class="btn btn-quiet" type="button" id="signOut">Sign out</button>
-      </div>
+      <div class="auth-slot" data-auth-slot></div>
     </div>
   </header>
 
@@ -71,6 +42,7 @@
     <ul class="nav-list">
       <li><a href="#/overview" data-view="overview" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Overview</a></li>
       <li><a href="#/orders" data-view="orders" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Orders</a></li>
+      <li><a href="#/users" data-view="users" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Users</a></li>
       <li><a href="#/insights" data-view="insights" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Insights</a></li>
       <li><a href="#/settings" data-view="settings" class="nav-link"><span class="nav-dot" aria-hidden="true"></span>Settings</a></li>
     </ul>
@@ -82,6 +54,7 @@
     <!-- Overview -->
     <section class="view" id="view-overview" aria-labelledby="overviewHeading" hidden>
       <h2 id="overviewHeading" class="sr-only">Overview</h2>
+      <p class="greeting" id="greeting" hidden></p>
       <div class="stat-grid" id="statGrid"></div>
 
       <div class="chart-grid">
@@ -173,6 +146,55 @@
       </div>
     </section>
 
+    <!-- Users -->
+    <section class="view" id="view-users" aria-labelledby="usersHeading" hidden>
+      <h2 id="usersHeading" class="sr-only">Users</h2>
+      <div class="card">
+        <div class="toolbar">
+          <div class="field-inline">
+            <label class="sr-only" for="userSearch">Search users</label>
+            <input id="userSearch" type="search" placeholder="Search name or email" autocomplete="off">
+          </div>
+          <p class="result-line" id="usersResult" role="status" aria-live="polite"></p>
+        </div>
+        <div class="table-wrap">
+          <table class="table" id="usersTable">
+            <caption class="sr-only">Accounts in this workspace. Open a row to see that user's orders.</caption>
+            <thead>
+              <tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Joined</th><th scope="col" class="num">Orders</th><th scope="col" class="num">Spent</th><th scope="col">Last order</th><th scope="col"><span class="sr-only">Open</span></th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="usersEmpty" hidden>
+          <h3>No users match</h3>
+          <p>Try another name or email address.</p>
+        </div>
+      </div>
+
+      <section class="card pad user-detail" id="userDetail" hidden aria-live="polite">
+        <div class="card-head row">
+          <div>
+            <h3 id="userDetailName">User</h3>
+            <p class="muted small" id="userDetailMeta"></p>
+          </div>
+          <button class="btn btn-small" type="button" id="userDetailClose">Close</button>
+        </div>
+        <div class="stat-grid" id="userStats"></div>
+        <div class="table-wrap">
+          <table class="table" id="userOrdersTable">
+            <caption class="sr-only">Orders placed by this user</caption>
+            <thead><tr><th scope="col">Order</th><th scope="col">Product</th><th scope="col" class="num">Amount</th><th scope="col">Status</th><th scope="col">Date</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty-state" id="userOrdersEmpty" hidden>
+          <h3>No orders yet</h3>
+          <p>This account has not placed an order. Orders they place will show up here.</p>
+        </div>
+      </section>
+    </section>
+
     <!-- Insights -->
     <section class="view" id="view-insights" aria-labelledby="insightsHeading" hidden>
       <h2 id="insightsHeading">Insights</h2>
@@ -259,6 +281,7 @@
 
 <p class="sr-only" id="liveRegion" role="status" aria-live="polite"></p>
 
+<script src="auth.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
